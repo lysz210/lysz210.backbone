@@ -1,3 +1,11 @@
+output "app_name" {
+  value = var.app_name
+}
+
+output "mf_type" {
+  value = "shell"
+}
+
 output "repo_name" {
   value = github_repository.lysz210_host.name
 }

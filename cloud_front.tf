@@ -1,27 +1,6 @@
-# --- State migration blocks (safe to remove after terraform apply) ---
 moved {
-  from = module.lysz210_host.aws_cloudfront_origin_access_control.lysz210_host_oac
-  to   = aws_cloudfront_origin_access_control.lysz210_host_oac
-}
-
-moved {
-  from = module.lysz210_host.aws_cloudfront_function.rewrite_uri
-  to   = aws_cloudfront_function.rewrite_uri
-}
-
-moved {
-  from = module.lysz210_host.aws_cloudfront_distribution.lysz210_host_distribution
-  to   = aws_cloudfront_distribution.lysz210_host_distribution
-}
-
-moved {
-  from = module.lysz210_host.aws_s3_bucket_policy.allow_cloudfront
-  to   = aws_s3_bucket_policy.allow_cloudfront_host
-}
-
-moved {
-  from = module.lysz210_host.aws_route53_record.lysz210_host_alias
-  to   = aws_route53_record.lysz210_host_alias
+  from = aws_s3_bucket_policy.allow_cloudfront_host
+  to   = aws_s3_bucket_policy.allow_cloudfront["host"]
 }
 
 # --- Relocated Edge Resources ---
@@ -66,6 +45,25 @@ function handler(event) {
 EOF
 }
 
+resource "aws_cloudfront_function" "strip_remote_prefix" {
+  name    = "strip-remote-prefix"
+  runtime = "cloudfront-js-2.0"
+  comment = "Strips /remotes/<module> so remote S3 buckets stay flat"
+  publish = true
+
+  code = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      // Strips "/remotes/<module>" from "/remotes/<module>/remoteEntry.js" -> "/remoteEntry.js"
+      request.uri = request.uri.replace(/^\/remotes\/[^\/]+/, '');
+      if (request.uri === '' || request.uri === '/') {
+        request.uri = '/index.html';
+      }
+      return request;
+    }
+  EOT
+}
+
 resource "aws_cloudfront_distribution" "lysz210_host_distribution" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -76,6 +74,39 @@ resource "aws_cloudfront_distribution" "lysz210_host_distribution" {
     domain_name              = module.lysz210_host.s3_bucket_regional_domain_name
     origin_id                = "S3-Lysz210-Host"
     origin_access_control_id = aws_cloudfront_origin_access_control.lysz210_host_oac.id
+  }
+
+  dynamic "origin" {
+    for_each = {
+      for key, app in local.apps : key => app
+      if app.mf_type == "module"
+    }
+    content {
+      domain_name              = origin.value.s3_bucket_regional_domain_name
+      origin_id                = "S3-Lysz210-${title(origin.value.app_name)}"
+      origin_access_control_id = aws_cloudfront_origin_access_control.lysz210_host_oac.id
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = {
+      for key, app in local.apps : key => app
+      if app.mf_type == "module"
+    }
+
+    content {
+      path_pattern           = "${local.mf_remotes_prefix}/${ordered_cache_behavior.value.app_name}/*"
+      target_origin_id       = "S3-Lysz210-${title(ordered_cache_behavior.value.app_name)}"
+      viewer_protocol_policy = "redirect-to-https"
+      allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+      cached_methods         = ["GET", "HEAD"]
+      cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+
+      function_association {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.strip_remote_prefix.arn
+      }
+    }
   }
 
   dynamic "ordered_cache_behavior" {
@@ -132,8 +163,10 @@ resource "aws_cloudfront_distribution" "lysz210_host_distribution" {
   }
 }
 
-resource "aws_s3_bucket_policy" "allow_cloudfront_host" {
-  bucket = module.lysz210_host.s3_bucket_name
+resource "aws_s3_bucket_policy" "allow_cloudfront" {
+  for_each = local.apps
+
+  bucket = each.value.s3_bucket_name
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -141,7 +174,7 @@ resource "aws_s3_bucket_policy" "allow_cloudfront_host" {
       Effect    = "Allow"
       Principal = { Service = "cloudfront.amazonaws.com" }
       Action    = "s3:GetObject"
-      Resource  = "${module.lysz210_host.s3_bucket_arn}/*"
+      Resource  = "${each.value.s3_bucket_arn}/*"
       Condition = {
         StringEquals = {
           "AWS:SourceArn" = aws_cloudfront_distribution.lysz210_host_distribution.arn
@@ -161,4 +194,8 @@ resource "aws_route53_record" "lysz210_host_alias" {
     zone_id                = aws_cloudfront_distribution.lysz210_host_distribution.hosted_zone_id
     evaluate_target_health = false
   }
+}
+
+locals {
+  website_base_url = "https://${aws_route53_record.lysz210_host_alias.name}"
 }

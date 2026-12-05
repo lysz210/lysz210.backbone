@@ -19,8 +19,26 @@ module "lysz210_host" {
 module "lysz210_cv" {
   source = "./modules/cv"
 
-  app_name     = "lysz210_cv"
+  app_name     = "cv"
   github_owner = "lysz210"
   github_repo  = "lysz210.cv"
   aws_oidc_arn = aws_iam_openid_connect_provider.github.arn
+}
+
+module "lysz210_profile" {
+  source = "./modules/profile"
+
+  app_name     = "profile"
+  github_owner = "lysz210"
+  github_repo  = "lysz210.profile"
+  aws_oidc_arn = aws_iam_openid_connect_provider.github.arn
+}
+
+locals {
+  apps = {
+    host = module.lysz210_host
+    # cv = module.lysz210_cv
+    profile = module.lysz210_profile
+  }
+  mf_remotes_prefix = "/remotes"
 }

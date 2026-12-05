@@ -12,10 +12,8 @@ output "acm_certificate_arn" {
 
 output "website" {
   description = "Dettagli dell'applicazione principale"
-  value = {
+  value = merge({
     cloudfront_id = aws_cloudfront_distribution.lysz210_host_distribution.id
-    website_url   = "https://${aws_route53_record.lysz210_host_alias.name}"
-    host          = module.lysz210_host
-    cv            = module.lysz210_cv
-  }
+    website_url   = local.website_base_url
+  }, local.apps)
 }
