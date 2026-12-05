@@ -1,4 +1,4 @@
-
+data "aws_caller_identity" "current" {}
 
 resource "aws_iam_role" "github_actions_role" {
   name = "github-actions-lysz210-host-deployer"
@@ -45,7 +45,7 @@ resource "aws_iam_role_policy" "github_actions_policy" {
       {
         Effect   = "Allow"
         Action   = ["cloudfront:CreateInvalidation"]
-        Resource = [aws_cloudfront_distribution.lysz210_host_distribution.arn]
+        Resource = ["arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/*"]
       }
     ]
   })

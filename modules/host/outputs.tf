@@ -1,3 +1,7 @@
+output "repo_name" {
+  value = github_repository.lysz210_host.name
+}
+
 output "repo_url" {
   value = github_repository.lysz210_host.html_url
 }
@@ -10,10 +14,10 @@ output "s3_bucket_name" {
   value = aws_s3_bucket.lysz210_host_storage.id
 }
 
-output "cloudfront_id" {
-  value = aws_cloudfront_distribution.lysz210_host_distribution.id
+output "s3_bucket_arn" {
+  value = aws_s3_bucket.lysz210_host_storage.arn
 }
 
-output "website_url" {
-  value = "https://${aws_route53_record.lysz210_host_alias.name}"
+output "s3_bucket_regional_domain_name" {
+  value = aws_s3_bucket.lysz210_host_storage.bucket_regional_domain_name
 }

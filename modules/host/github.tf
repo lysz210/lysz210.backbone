@@ -19,7 +19,7 @@ data "aws_region" "current" {}
 resource "github_actions_variable" "s3_bucket_region" {
   repository    = github_repository.lysz210_host.name
   variable_name = "AWS_REGION"
-  value         = data.aws_region.current.id
+  value         = data.aws_region.current.region
 }
 resource "github_actions_variable" "iam_role_arn" {
   repository    = github_repository.lysz210_host.name
@@ -31,11 +31,4 @@ resource "github_actions_variable" "s3_bucket" {
   repository    = github_repository.lysz210_host.name
   variable_name = "S3_BUCKET_NAME"
   value         = aws_s3_bucket.lysz210_host_storage.id
-}
-
-# Crea la variabile per l'ID di CloudFront
-resource "github_actions_variable" "cloudfront_id" {
-  repository    = github_repository.lysz210_host.name
-  variable_name = "CLOUDFRONT_DISTRIBUTION_ID"
-  value         = aws_cloudfront_distribution.lysz210_host_distribution.id
 }

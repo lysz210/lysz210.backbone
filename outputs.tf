@@ -13,7 +13,9 @@ output "acm_certificate_arn" {
 output "website" {
   description = "Dettagli dell'applicazione principale"
   value = {
-    host = module.lysz210_host
-    cv   = module.lysz210_cv
+    cloudfront_id = aws_cloudfront_distribution.lysz210_host_distribution.id
+    website_url   = "https://${aws_route53_record.lysz210_host_alias.name}"
+    host          = module.lysz210_host
+    cv            = module.lysz210_cv
   }
 }
