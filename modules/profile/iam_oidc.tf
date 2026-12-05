@@ -18,7 +18,10 @@ resource "aws_iam_role" "github_actions_role" {
           },
           StringLike = {
             # Qui limitiamo l'accesso SOLO alla tua repository specifica
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_owner}/${var.github_repo}:*"
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:${var.github_owner}@*/${var.github_repo}@${github_repository.lysz210_profile.repo_id}:*",
+              "repo:${var.github_owner}/${var.github_repo}:*"
+            ]
           }
         }
       }
