@@ -21,3 +21,15 @@ resource "github_actions_variable" "s3_bucket_region" {
   variable_name = "AWS_REGION"
   value         = data.aws_region.current.region
 }
+
+resource "github_actions_variable" "iam_role_arn" {
+  repository    = github_repository.lysz210_cv.name
+  variable_name = "AWS_ROLE_ARN"
+  value         = aws_iam_role.github_actions_role.arn
+}
+
+resource "github_actions_variable" "s3_bucket" {
+  repository    = github_repository.lysz210_cv.name
+  variable_name = "S3_BUCKET_NAME"
+  value         = aws_s3_bucket.lysz210_cv_storage.id
+}

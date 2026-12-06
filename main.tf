@@ -36,8 +36,8 @@ module "lysz210_profile" {
 
 locals {
   apps = {
-    host = module.lysz210_host
-    # cv = module.lysz210_cv
+    host    = module.lysz210_host
+    cv      = module.lysz210_cv
     profile = module.lysz210_profile
   }
   mf_remotes_prefix = "/remotes"
