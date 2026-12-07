@@ -45,25 +45,6 @@ function handler(event) {
 EOF
 }
 
-resource "aws_cloudfront_function" "strip_remote_prefix" {
-  name    = "strip-remote-prefix"
-  runtime = "cloudfront-js-2.0"
-  comment = "Strips /remotes/<module> so remote S3 buckets stay flat"
-  publish = true
-
-  code = <<-EOT
-    function handler(event) {
-      var request = event.request;
-      // Strips "/remotes/<module>" from "/remotes/<module>/remoteEntry.js" -> "/remoteEntry.js"
-      request.uri = request.uri.replace(/^\/remotes\/[^\/]+/, '');
-      if (request.uri === '' || request.uri === '/') {
-        request.uri = '/index.html';
-      }
-      return request;
-    }
-  EOT
-}
-
 resource "aws_cloudfront_distribution" "lysz210_host_distribution" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -101,11 +82,6 @@ resource "aws_cloudfront_distribution" "lysz210_host_distribution" {
       allowed_methods        = ["GET", "HEAD", "OPTIONS"]
       cached_methods         = ["GET", "HEAD"]
       cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
-
-      function_association {
-        event_type   = "viewer-request"
-        function_arn = aws_cloudfront_function.strip_remote_prefix.arn
-      }
     }
   }
 
